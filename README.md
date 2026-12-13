@@ -1,0 +1,39 @@
+# Cabinet des 6 sources
+
+**Lien :** https://passcool17.github.io/cabinet-des-6-sources/
+**Version :** 1.0.0 (cache SW `cabinet-des-6-sources-1.0.0`) · **État :** publié, en attente du test de Testeur QA.
+
+Cabinet de curiosités neutre, pensé pour le Samsung Galaxy S20 FE (412×915) et lisible par un ado de 14 ans. Ton respectueux et factuel : chaque source est montrée telle qu'elle est, avec son lien direct ; les idées de la vidéo restent dans des blocs « Note sur la vidéo » avec horodatage. À chacun de juger.
+
+## Fonctions
+- **Cabinet** : 6 fiches, filtres (Cartes, Livres et gravures, Texte religieux, Vidéo), recherche instantanée sans accents (titres, extraits, dates, lieux), pastilles « Vue » et « Signet ».
+- **Découvrir** : parcours découverte en 5 étapes (vieille carte, gravure de 1729, livre de science ancien, texte religieux, vidéo vs sources) avec barre de progression sauvegardée, pastilles de glossaire (gravure, sud en haut, tartre du vin, airain, domaine public, source primaire, mappemonde), 5 cartes de rappel avec retour immédiat.
+- **Carte 1450** : schéma SVG local de la mappemonde de Fra Mauro, sud en haut (0°) ↔ nord en haut (180°) avec ressort, rotation au doigt et curseur 0-359°, rose des vents, 6 repères cliquables (Tartaria, Venise, Méditerranée, Jérusalem, Indes, Océan périphérique) sans chevauchement, défi « trouve Tartaria, Venise, Jérusalem » avec série et record.
+- **Chronologie** : 1450 → 1558 → 1658 → 1729 (t. 2, t. 3) → 1830 → 1854 → 2019 ; chaque date ouvre la fiche.
+- **Carnet** : X/6 vues, signets, notes personnelles (hors ligne), progression du parcours, tableau « Sources et méthode », lien Portail PassCool.
+- Fiches en tiroir du bas : « En clair », glossaire, fiche historique, extraits vérifiés + traduction libre, encadré de vérification, Note sur la vidéo, lien direct, note perso, Précédente/Suivante. Glisser vers le bas (poignée, ou corps en haut) pour fermer ; glisser à gauche/droite pour changer de fiche.
+- Kit 2b : icônes SVG locales (trait 1.75), 0 émoji, ressorts CSS + View Transitions, prefers-reduced-motion respecté, `navigator.vibrate?.(10)`, thème clair/sombre mémorisé, PWA hors ligne, 0 requête externe.
+
+## Sources et honnêteté
+| # | Source | Lien | Vérification |
+|---|---|---|---|
+| 1 | Fra Mauro, mappemonde 1450, repro Santarém 1854 | https://searchworks.stanford.edu/view/rj936rb9983 | Notice MODS relue (purl.stanford.edu/rj936rb9983.mods). Image Stanford non copiée : schéma local. |
+| 2 | Della Porta, *Natural Magick* (1658) | https://archive.org/details/naturalmagickbyj00port | Livre 19 chap. 1 et « Salt of Tartar » (livre 6) relus dans `/workspace/recherche-nouvelle-app-sources/nm1658.txt`. PDF celticearthspirit.co.uk : 404. |
+| 3 | Van der Aa, *Galerie agréable du monde* t. 3 (1729) | Gallica btv1b10509743s f43 | Notice relue (`g43.html`). **Planche f43 non vérifiée** (403 Cloudflare depuis la box). |
+| 4 | Van der Aa, t. 2 (1729) | Gallica btv1b105097570 f29 | Notice relue via copie Wayback. **Planche f29 non vérifiée**. |
+| 5 | Livre de Mormon (1830) | PDF officiel media.ldscdn.org | 1 Néphi 16:10, Alma 37:38, Jacob 7:3-4 relus dans `bom-raw.txt`. Traductions libres. |
+| 6 | Mind Unveiled, vidéo 2019 (58:15) | https://youtu.be/79_2SqfVH_U | Horodatages tirés de `/workspace/recherche-arbre32-video/transcript-79_2SqfVH_U.txt`. Le livre de gravures feuilleté de 0:00 à 6:57 n'est pas nommé : lien avec van der Aa non vérifié. |
+
+Correction faite au brief : la notice Stanford dit que le sud en haut est *inhabituel* pour les cartes européennes médiévales ; l'app le dit ainsi (et cite al-Idrissi pour le monde islamique).
+
+## Tests
+`python3 -m http.server 38540` puis `node tests/e2e.mjs` (local) ou `node tests/e2e.mjs https://passcool17.github.io/cabinet-des-6-sources/` (en ligne). Captures : `shots/` (en ligne : `shots/live/`).
+
+## Faible / pas testé
+- La carte est un schéma simplifié (formes approximatives), pas une copie de l'original.
+- Pas testé : vrai S20 FE, installation PWA réelle, TalkBack, grand texte système, iOS.
+- Planches Gallica f43 et f29 à regarder à la main.
+
+## Prochaines étapes
+- Test de Testeur QA · jeux & apps.
+- Carte du Portail PassCool (apps.json) après le test.
