@@ -1,7 +1,7 @@
 # Cabinet des 6 sources
 
 **Lien :** https://passcool17.github.io/cabinet-des-6-sources/
-**Version :** 1.0.2 (cache SW `cabinet-des-6-sources-1.0.2`) · **État :** v1.0.2 (liens entre applis, en attente du QA complet) ; v1.0.1 publiée après l'échec QA de la v1.0.0 (0 P1, 2 P2, 8 P3) ; en attente du retest de Testeur QA.
+**Version :** 1.0.3 (cache SW `cabinet-des-6-sources-1.0.3`) · **État :** v1.0.3 (= v1.0.2 + vibration seulement après un premier toucher, plus d’avertissement console quand un lien profond ouvre une fiche ; liens entre applis, en attente du QA complet) ; v1.0.1 publiée après l'échec QA de la v1.0.0 (0 P1, 2 P2, 8 P3) ; en attente du retest de Testeur QA.
 
 Cabinet de curiosités neutre, pensé pour le Samsung Galaxy S20 FE (412×915) et lisible par un ado de 14 ans. Ton respectueux et factuel : chaque source est montrée telle qu'elle est, avec son lien direct ; les idées de la vidéo restent dans des blocs « Note sur la vidéo » avec horodatage. À chacun de juger.
 

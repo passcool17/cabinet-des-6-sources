@@ -2,12 +2,12 @@ import { SOURCES, CATS, TIMELINE, MARKERS, SOUTH_UP, CLAIR, GLOSS, SRC_GLOSS, PA
 import { initLiens, section as lkSection, constellation, parseHash, noteRetour, highlight, retourInline } from './liens.js';
 import { ic } from './icons.js';
 
-export const VERSION = '1.0.2';
+export const VERSION = '1.0.3';
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const norm = (s) => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[\u2019']/g, ' ');
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-const buzz = () => { try { navigator.vibrate?.(10); } catch { /* rien */ } };
+const buzz = () => { try { if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return; navigator.vibrate?.(10); } catch { /* rien */ } };
 const byId = Object.fromEntries(SOURCES.map((s, i) => [s.id, { ...s, n: i + 1 }]));
 const ext = (url, label, cls = 'ext') => '<a class="' + cls + '" href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">' + ic('ext', 18) + '<span>' + esc(label) + '</span></a>';
 
