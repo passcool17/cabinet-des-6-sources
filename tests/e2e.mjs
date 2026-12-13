@@ -173,8 +173,8 @@ await session({ width: 412, height: 915 }, 'light', async (page) => {
   await page.click('#theme'); await page.waitForTimeout(300);
   // SW + hors ligne
   await page.evaluate(() => navigator.serviceWorker.ready); await page.reload(); await page.waitForTimeout(800);
-  const ck = await page.evaluate(async () => { const k = await caches.keys(); const c = await caches.open('cabinet-des-6-sources-1.0.3'); return { k, n: (await c.keys()).length }; });
-  ok(ck.k.includes('cabinet-des-6-sources-1.0.3') && ck.n >= 12, 'SW : cache cabinet-des-6-sources-1.0.3 (' + ck.n + ' fichiers)');
+  const ck = await page.evaluate(async () => { const k = await caches.keys(); const c = await caches.open('cabinet-des-6-sources-1.0.4'); return { k, n: (await c.keys()).length }; });
+  ok(ck.k.includes('cabinet-des-6-sources-1.0.4') && ck.n >= 12, 'SW : cache cabinet-des-6-sources-1.0.4 (' + ck.n + ' fichiers)');
   await page.context().setOffline(true);
   await page.goto(BASE + '#/carte'); await page.waitForSelector('#map'); await page.waitForTimeout(300);
   ok(await page.locator('.mk').count() === 6, 'hors ligne : la carte se charge');
@@ -317,10 +317,10 @@ await session({ width: 915, height: 412 }, 'light', async (page) => {
   await ctx.addInitScript(() => { if (!localStorage.getItem('cab6.seeded')) { localStorage.setItem('cab6.seeded', '1'); } });
   const page = await ctx.newPage();
   await page.goto(BASE); await page.evaluate(() => navigator.serviceWorker.ready);
-  await page.evaluate(async () => { for (const k of await caches.keys()) await caches.delete(k); const c = await caches.open('cabinet-des-6-sources-1.0.2'); await c.put('./index.html', new Response('<p>ancien</p>')); await navigator.serviceWorker.getRegistration().then((r) => r && r.unregister()); });
+  await page.evaluate(async () => { for (const k of await caches.keys()) await caches.delete(k); const c = await caches.open('cabinet-des-6-sources-1.0.3'); await c.put('./index.html', new Response('<p>ancien</p>')); await navigator.serviceWorker.getRegistration().then((r) => r && r.unregister()); });
   await page.reload(); await page.evaluate(() => navigator.serviceWorker.ready); await page.waitForTimeout(1200);
   const k = await page.evaluate(() => caches.keys());
-  ok(k.includes('cabinet-des-6-sources-1.0.3') && !k.includes('cabinet-des-6-sources-1.0.2'), 'SW : mise à jour 1.0.2 -> 1.0.3, ancien cache supprimé (' + k.join(',') + ')');
+  ok(k.includes('cabinet-des-6-sources-1.0.4') && !k.includes('cabinet-des-6-sources-1.0.3'), 'SW : mise à jour 1.0.3 -> 1.0.4, ancien cache supprimé (' + k.join(',') + ')');
   await ctx.setOffline(true); await page.goto(BASE + '#/decouvrir'); await page.waitForSelector('.step');
   ok(await page.locator('.step').count() === 5, 'hors ligne après mise à jour : Découvrir');
   await ctx.close();

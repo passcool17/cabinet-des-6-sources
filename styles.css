@@ -194,3 +194,19 @@ textarea { width: 100%; font: 400 1rem/1.5 var(--sans); color: var(--ink); backg
 .plate-v { flex: none; min-width: 4.4em; font: 600 .8rem var(--sans); color: var(--brass-2); }
 .plate-t { flex: 1; min-width: 0; font-size: .93rem; line-height: 1.35; overflow-wrap: anywhere; }
 .plate-t small { display: block; color: var(--muted); font: .75rem var(--sans); }
+
+/* v1.0.4 : pastille de retour dans la barre fixe de la fiche, planche visée mise en avant */
+.sh-top { min-height: 52px; }
+.sh-retour { position: absolute; left: 8px; top: 4px; right: 56px; display: flex; justify-content: flex-start; pointer-events: none; }
+.sh-retour .lk-retour-in { margin: 0; max-width: 100%; pointer-events: auto; touch-action: manipulation; }
+.sh-retour .lk-retour-a { padding-left: 10px; padding-right: 12px; }
+body:has(dialog#sheet[open]) > .lk-retour:not(.lk-retour-in) { visibility: hidden; pointer-events: none; }
+.plates li.pl-cible .plate { border: 2px solid var(--pl-cible); background: color-mix(in oklab, var(--pl-cible) 16%, var(--paper)); box-shadow: 0 0 0 3px color-mix(in oklab, var(--pl-cible) 30%, transparent); }
+.plates li.pl-cible .plate-v { color: var(--pl-cible); font-weight: 700; }
+.plates li.pl-cible .plate-t { font-weight: 600; }
+.plates li.pl-cible { animation: pl-pulse .9s ease-out 2; border-radius: 10px; }
+@keyframes pl-pulse { 0% { transform: scale(1); } 35% { transform: scale(1.025); } 100% { transform: scale(1); } }
+:root { --pl-cible: #7c2d23; }
+:root[data-theme="dark"] { --pl-cible: #f0a48c; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme]) { --pl-cible: #f0a48c; } }
+@media (prefers-reduced-motion: reduce) { .plates li.pl-cible { animation: none !important; } }

@@ -2,7 +2,7 @@ import { SOURCES, CATS, TIMELINE, MARKERS, SOUTH_UP, CLAIR, GLOSS, SRC_GLOSS, PA
 import { initLiens, section as lkSection, constellation, parseHash, noteRetour, highlight, retourInline } from './liens.js';
 import { ic } from './icons.js';
 
-export const VERSION = '1.0.3';
+export const VERSION = '1.0.4';
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const norm = (s) => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[\u2019']/g, ' ');
@@ -232,7 +232,7 @@ function viewCarnet() {
 let cur = null, closeTimer = 0, opener = null, openerKey = '';
 function sheetHTML(s) {
   const n = byId[s.id].n;
-  return retourInline() + '<header class="sh-h"><span class="c-ic">' + ic(s.icon, 26) + '</span><div><p class="c-meta"><span class="c-n">N\u00B0\u00A0' + n + '/6</span><span class="badge">' + esc(s.type) + '</span><span class="c-y">' + esc(s.year) + '</span></p><h2 id="sh-t">' + esc(s.title) + '</h2><p class="sub">' + esc(s.sub) + '</p></div></header>' +
+  return '<header class="sh-h"><span class="c-ic">' + ic(s.icon, 26) + '</span><div><p class="c-meta"><span class="c-n">N\u00B0\u00A0' + n + '/6</span><span class="badge">' + esc(s.type) + '</span><span class="c-y">' + esc(s.year) + '</span></p><h2 id="sh-t">' + esc(s.title) + '</h2><p class="sub">' + esc(s.sub) + '</p></div></header>' +
     '<div class="acts"><button type="button" class="btn tog" id="tg-v" aria-pressed="' + !!st.visited[s.id] + '">' + ic('eye', 20) + '<span>' + (st.visited[s.id] ? 'Vue' : 'Marquer vue') + '</span></button><button type="button" class="btn tog" id="tg-m" aria-pressed="' + !!st.marks[s.id] + '">' + ic('bookmark', 20) + '<span>' + (st.marks[s.id] ? 'Signet ajouté' : 'Signet') + '</span></button></div>' +
     '<p class="clair">' + ic('info', 20) + '<span>' + esc(CLAIR[s.id]) + '</span></p>' + glossHTML(SRC_GLOSS[s.id], 'sh') + '<h3>Fiche historique</h3><dl class="facts"><dt>Auteur</dt><dd>' + esc(s.creator) + '</dd><dt>Lieu</dt><dd>' + esc(s.place) + '</dd></dl>' + s.fiche.map((p) => '<p>' + esc(p) + '</p>').join('') +
     (s.excerpts.length ? '<h3>Extraits vérifiés</h3>' + s.excerpts.map((e) => '<figure class="ex"><figcaption>' + ic('quote', 16) + esc(e.ref) + '</figcaption><blockquote lang="' + (/^\(/.test(e.fr) ? 'fr' : 'en') + '">' + esc(e.en) + '</blockquote><p class="tr">' + esc(e.fr) + '</p></figure>').join('') : '') +
@@ -255,7 +255,7 @@ function openSheet(id, dir = 0) {
   const s = byId[id]; if (!s) return; const d = $('#sheet');
   if (!d.open && document.activeElement && document.activeElement !== document.body) { opener = document.activeElement; openerKey = opener.dataset.open || ''; }
   const fill = () => {
-    cur = s; $('#sh-body').innerHTML = sheetHTML(s); $('.sh-scroll', d).scrollTop = 0;
+    cur = s; $('#sh-body').innerHTML = sheetHTML(s); $('#sh-retour').innerHTML = retourInline(); $('.sh-scroll', d).scrollTop = 0;
     $('#note').value = st.notes[id] || '';
     $('#sh-prev').disabled = s.n === 1; $('#sh-next').disabled = s.n === 6;
     if (!st.visited[id]) { st.visited[id] = true; save(); }
@@ -309,10 +309,10 @@ function initSwipe() {
     el.addEventListener('touchend', end); el.addEventListener('touchcancel', end);
   }
   const top = $('.sh-top', d);
-  top.addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch' || e.target.closest('#sh-close')) return; begin(e.clientX, e.clientY, true); top.setPointerCapture(e.pointerId); });
+  top.addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch' || e.target.closest('#sh-close, .lk-retour')) return; begin(e.clientX, e.clientY, true); top.setPointerCapture(e.pointerId); });
   top.addEventListener('pointermove', (e) => { if (e.pointerType !== 'touch') move(e.clientX, e.clientY); });
   top.addEventListener('pointerup', (e) => { if (e.pointerType !== 'touch') end(); });
-  d.addEventListener('close', () => { d.style.transform = ''; d.classList.remove('dragging'); on = false; cur = null; if (view === 'carnet' || view === 'cabinet') render(false); const back = opener && opener.isConnected ? opener : openerKey ? document.querySelector('[data-open="' + openerKey + '"]') : null; if (back && back.checkVisibility()) back.focus({ preventScroll: true }); opener = null; openerKey = ''; });
+  d.addEventListener('close', () => { $('#sh-retour').innerHTML = ''; d.style.transform = ''; d.classList.remove('dragging'); on = false; cur = null; if (view === 'carnet' || view === 'cabinet') render(false); const back = opener && opener.isConnected ? opener : openerKey ? document.querySelector('[data-open="' + openerKey + '"]') : null; if (back && back.checkVisibility()) back.focus({ preventScroll: true }); opener = null; openerKey = ''; });
   d.addEventListener('cancel', (e) => { e.preventDefault(); closeSheet(); });
   d.addEventListener('click', (e) => { if (e.target === d) closeSheet(); });
 }
@@ -335,10 +335,16 @@ function route() {
   if (document.startViewTransition && !reduced() && $('#h1')) { document.documentElement.classList.add('vt'); const t = document.startViewTransition(() => render(true)); t.updateCallbackDone.then(deep, deep); t.finished.finally(() => document.documentElement.classList.remove('vt')); } else { render(true); deep(); }
 }
 // Lien profond : #/<vue>/<fiche | repère>[/vue-<n>][?de=<appli>&retour=<élément>]
+// v1.0.4 : la planche visée garde une mise en avant nette (classe pl-cible) tant que la fiche est ouverte.
+function markPlate(n) {
+  for (const e of document.querySelectorAll('.pl-cible')) { e.classList.remove('pl-cible'); e.removeAttribute('aria-current'); }
+  if (!n) return;
+  setTimeout(() => { const el = document.getElementById('pl-' + n); if (!el) return; highlight(el); el.classList.add('pl-cible'); el.setAttribute('aria-current', 'true'); }, reduced() ? 0 : 260);
+}
 function deep() {
   noteRetour('header.bar');
   const [, id, sub] = parseHash().parts; if (!id) return;
-  if (byId[id]) { openSheet(id); const m = /^vue-(\d+)$/.exec(sub || ''); if (m) setTimeout(() => highlight(document.getElementById('pl-' + m[1])), reduced() ? 0 : 260); return; }
+  if (byId[id]) { openSheet(id); const m = /^vue-(\d+)$/.exec(sub || ''); markPlate(m ? m[1] : null); return; }
   if (view === 'carte' && MARKERS.some((k) => k.id === id)) selectMarker(id);
 }
 

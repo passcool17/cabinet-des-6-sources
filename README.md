@@ -1,7 +1,7 @@
 # Cabinet des 6 sources
 
 **Lien :** https://passcool17.github.io/cabinet-des-6-sources/
-**Version :** 1.0.3 (cache SW `cabinet-des-6-sources-1.0.3`) · **État :** v1.0.3 (= v1.0.2 + vibration seulement après un premier toucher, plus d’avertissement console quand un lien profond ouvre une fiche ; liens entre applis, en attente du QA complet) ; v1.0.1 publiée après l'échec QA de la v1.0.0 (0 P1, 2 P2, 8 P3) ; en attente du retest de Testeur QA.
+**Version :** 1.0.4 (cache SW `cabinet-des-6-sources-1.0.4`) · **État :** v1.0.4 (corrections QA liens : P2 pastille de retour, P3 planche visée ; en attente du retest QA) ; v1.0.3 (= v1.0.2 + vibration seulement après un premier toucher, plus d’avertissement console quand un lien profond ouvre une fiche ; liens entre applis, en attente du QA complet) ; v1.0.1 publiée après l'échec QA de la v1.0.0 (0 P1, 2 P2, 8 P3) ; en attente du retest de Testeur QA.
 
 Cabinet de curiosités neutre, pensé pour le Samsung Galaxy S20 FE (412×915) et lisible par un ado de 14 ans. Ton respectueux et factuel : chaque source est montrée telle qu'elle est, avec son lien direct ; les idées de la vidéo restent dans des blocs « Note sur la vidéo » avec horodatage. À chacun de juger.
 
@@ -14,6 +14,12 @@ Cabinet de curiosités neutre, pensé pour le Samsung Galaxy S20 FE (412×915) e
 - Fiches en tiroir du bas : « En clair », glossaire, fiche historique, extraits vérifiés + traduction libre, encadré de vérification, Note sur la vidéo, lien direct, note perso, Précédente/Suivante. Glisser vers le bas (poignée, ou corps en haut) pour fermer ; glisser à gauche/droite pour changer de fiche.
 - Kit 2b : icônes SVG locales (trait 1.75), 0 émoji, ressorts CSS + View Transitions, prefers-reduced-motion respecté, `navigator.vibrate?.(10)`, thème clair/sombre mémorisé, PWA hors ligne, 0 requête externe.
 
+
+
+## v1.0.4 : corrections QA des liens (1 P2, 1 P3)
+- P2 : quand un lien ouvre une fiche sur une planche, la pastille « ← Retour à … » est maintenant dans la barre fixe du haut de la fiche, visible et touchable à l’arrivée sans remonter. La pastille fixe derrière la fiche est cachée tant qu’une fiche est ouverte. Un clic à la souris sur la pastille marche aussi (la capture du pointeur de la barre ne s’applique plus à la pastille).
+- P3 : la planche visée garde une mise en avant nette (bordure 2 px, fond teinté, halo) tant que la fiche est ouverte, avec une brève pulsation (2 fois), aucune si mouvement réduit.
+- Tests : tests/liens.mjs vérifie à chaque arrivée dans le Cabinet que la pastille est dans la zone visible, reçoit le toucher (elementFromPoint) et ramène à l’origine ; pour une planche, mise en avant avec contraste ≥ 3:1 et pulsation ; arrivées sombres et mouvement réduit.
 
 ## v1.0.2 : liens avec l’Arbre des 32 Chemins et Géométrie sacrée, planches des tomes 2 et 3
 - Fiches galerie-t2 et galerie-t3 : « Planches à voir (titres du catalogue Gallica) » : t. 2 vues 23, 30, 32-35, 48 ; t. 3 vues 14 (à 16), 41, 46-52. Titres recopiés des légendes Gallica sauvegardées (/workspace/recherche-nouvelle-app-sources/gallica-btv1b105097570.html et g43.html), écrits « planche intitulée « … » », images non regardées ; lien direct vers chaque vue.

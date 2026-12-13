@@ -76,6 +76,38 @@ for (const { l, h, t, an } of runs) {
   ok(await ret.isVisible(), tag + ' : pastille retour visible');
   ok(N(await ret.textContent()).includes(N('Retour à ' + D.applis[H.app].court)), tag + ' : texte pastille');
   ok(await overflow(page) <= 0, tag + ' : pas de débordement (arrivée)');
+  if (T.app === 'cabinet') {
+    // v1.0.4 : la pastille de retour doit être dans la zone visible et recevoir le toucher (elementFromPoint), sans défiler.
+    await page.waitForTimeout(500);
+    const chk = await page.evaluate(() => {
+      const open = !!document.querySelector('dialog#sheet[open]');
+      const el = open ? document.querySelector('dialog#sheet #sh-retour .lk-retour-a') : document.querySelector('.lk-retour:not(.lk-retour-in) .lk-retour-a');
+      if (!el) return { ok: false, why: 'absente' };
+      const r = el.getBoundingClientRect(); const inVp = r.top >= 0 && r.left >= 0 && r.bottom <= innerHeight && r.right <= innerWidth && r.height > 0;
+      const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      const fixed = document.querySelector('body > .lk-retour:not(.lk-retour-in)');
+      const fixedDead = !open || !fixed || getComputedStyle(fixed).visibility === 'hidden';
+      return { ok: inVp && !!hit && el.contains(hit) && fixedDead, inVp, hit: !!hit && el.contains(hit), fixedDead, top: Math.round(r.top) };
+    });
+    ok(chk.ok, tag + ' : pastille retour visible et touchable à l’arrivée ' + JSON.stringify(chk));
+    const m = /\/vue-(\d+)$/.exec(T.cible);
+    if (m) {
+      const hl = await page.evaluate(async (n) => {
+        const li = document.getElementById('pl-' + n); if (!li || !li.classList.contains('pl-cible')) return { ok: false, why: 'pas de classe pl-cible' };
+        const lum = (c) => { const [r, g, b] = c.match(/[\d.]+/g).slice(0, 3).map(Number).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+        const cr = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+        const plate = li.querySelector('.plate'); const cs = getComputedStyle(plate);
+        const others = [...document.querySelectorAll('#sheet .plates li:not(.pl-cible) .plate')];
+        const bgOther = others.length ? getComputedStyle(others[0]).backgroundColor : getComputedStyle(document.querySelector('#sheet')).backgroundColor;
+        const border = cr(cs.borderTopColor, bgOther), fill = cr(cs.backgroundColor, bgOther);
+        const anim = getComputedStyle(li).animationName;
+        return { ok: Math.max(border, fill) >= 3, border: +border.toFixed(2), fill: +fill.toFixed(2), anim, reduced: matchMedia('(prefers-reduced-motion: reduce)').matches };
+      }, m[1]);
+      ok(hl.ok, tag + ' : planche ' + m[1] + ' mise en avant (contraste ≥ 3:1) ' + JSON.stringify(hl));
+      ok(hl.anim === 'pl-pulse', tag + ' : brève pulsation ' + hl.anim);
+      if (!shot['vue' + m[1]] || m[1] === '35') { await page.screenshot({ path: SHOTS + '/cabinet-arrivee-vue-' + m[1] + '-light.png' }); shot['vue' + m[1]] = 1; }
+    }
+  }
   if (!shot.retour) { await page.screenshot({ path: SHOTS + '/retour-' + T.app + '.png' }); shot.retour = 1; }
   await ret.click(); await page.waitForURL((u) => u.pathname.includes(P[H.app].slice(0, -1)), { timeout: 15000, waitUntil: 'domcontentloaded' }); await ready(page, H.app); await page.waitForTimeout(400);
   ok(await onTarget(page, H.app, H.app === 'gs' && an === 'accueil' ? '' : an), tag + ' : retour sur ' + an);
@@ -123,6 +155,21 @@ for (const scheme of ['light', 'dark']) for (const [app, an, h] of [['arbre', 'r
   ok(!/on y voit/i.test(await page.locator('#sheet').textContent()), 'Cabinet : jamais « on y voit »');
   ok(await overflow(page) <= 0, 'Cabinet planches : pas de débordement');
   ok(page.errs.length === 0, 'Cabinet planches : console propre ' + page.errs.slice(0, 3).join(' | ')); await ctx.close(); }
+// v1.0.4 Cabinet : arrivée sombre + mouvement réduit sur les liens vers une planche
+for (const scheme of ['dark']) for (const rm of ['no-preference', 'reduce']) {
+  const { ctx, page } = await ctxFor(scheme); const tag = 'Cabinet planche ' + scheme + ' rm=' + rm;
+  if (rm === 'reduce') await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.addInitScript(() => localStorage.setItem('cab6.theme', JSON.stringify('dark')));
+  for (const [id, fiche, n, de] of [['AC1', 'galerie-t2', 35, 'arbre'], ['AC3', 'galerie-t2', 33, 'arbre'], ['CG1', 'galerie-t3', 14, 'gs']]) {
+    await page.goto(ROOT + P.cabinet + '#/cabinet/' + fiche + '/vue-' + n + '?de=' + de + '&retour=' + (de === 'gs' ? 'pentacles' : 'lettres%2Fliens')); await ready(page, 'cabinet'); await page.waitForTimeout(900);
+    const c = await page.evaluate((n) => { const el = document.querySelector('dialog#sheet[open] #sh-retour .lk-retour-a'); if (!el) return { chip: false }; const r = el.getBoundingClientRect(); const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); const li = document.getElementById('pl-' + n); return { chip: r.top >= 0 && r.bottom <= innerHeight && !!hit && el.contains(hit), top: Math.round(r.top), cible: !!li && li.classList.contains('pl-cible'), anim: li ? getComputedStyle(li).animationName : '' , fixedHidden: (() => { const f = document.querySelector('body > .lk-retour'); return !f || getComputedStyle(f).visibility === 'hidden'; })() }; }, n);
+    ok(c.chip && c.cible && c.fixedHidden, tag + ' ' + id + ' vue ' + n + ' : pastille touchable, planche en avant, pastille fixe cachée ' + JSON.stringify(c));
+    if (rm === 'reduce') ok(c.anim === 'none', tag + ' ' + id + ' : pas de pulsation si mouvement réduit (' + c.anim + ')'); else ok(c.anim === 'pl-pulse', tag + ' ' + id + ' : pulsation');
+    if (n === 35) await page.screenshot({ path: SHOTS + '/cabinet-arrivee-vue-35-dark' + (rm === 'reduce' ? '-reduit' : '') + '.png' });
+    ok(await overflow(page) <= 0, tag + ' : pas de débordement');
+  }
+  ok(page.errs.length === 0, tag + ' : console propre ' + page.errs.slice(0, 3).join(' | ')); await ctx.close();
+}
 // Liens masqués
 { const { ctx, page } = await ctxFor(); for (const app of ['arbre', 'cabinet', 'gs']) { await page.goto(ROOT + P[app] + '#/'); await ready(page, app); ok(await page.locator('[data-lk="AC5"], [data-lk="AG5"]').count() === 0, app + ' : AC5/AG5 absents'); } await ctx.close(); }
 console.log('\n' + (fail ? 'ÉCHEC' : 'PASS') + ' liens e2e : ' + pass + '/' + (pass + fail));
