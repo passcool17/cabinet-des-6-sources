@@ -213,3 +213,18 @@ export const QUIZ = deep([
   { q: 'Une vidéo YouTube qui commente une vieille carte est…', a: ['Une source primaire', 'Une source secondaire'], ok: 1, why: 'La carte est la source primaire ; la vidéo en parle après coup.' },
 ]);
 export const DEFI = ['tartaria', 'venise', 'jerusalem'];
+
+// v1.0.2 : planches des tomes 2 et 3, titres recopiés des légendes du catalogue Gallica
+// (/workspace/recherche-nouvelle-app-sources/gallica-btv1b105097570.html et g43.html). Images non regardées.
+export const PLANCHES = {
+  'galerie-t2': { ark: 'https://gallica.bnf.fr/ark:/12148/btv1b105097570/', items: [
+    [23, 'Pl. 12qq', 'Vision d’Ezéchiel'], [30, 'Pl. 12xxa', 'Table d’or des pains de proposition'], [32, 'Pl. 12zz', 'Chandelier d’or d’Ezéchiel'],
+    [33, 'Pl. 12zza', 'Chandelier d’or'], [34, 'Pl. 12aaa', 'Chandelier d’or amené à Rome'], [35, 'Pl. 12bbba', 'Tous les Livres saints divisés en 22 roles ou volumes'],
+    [48, 'Pl. 13a', 'Jérusalem, Temple de Salomon, plan'],
+  ] },
+  'galerie-t3': { ark: 'https://gallica.bnf.fr/ark:/12148/btv1b10509743s/', items: [
+    [14, 'Pl. 13e', 'Temple de Salomon, face au bâtiment d’Israël (vues 14 à 16)'], [41, 'Pl. 15q', 'Sigles des Hébreux'],
+    [46, 'Pl. 15x', 'Six anciens Alphabets'], [47, 'Pl. 15y', 'Six anciens Alphabets'], [48, 'Pl. 15z', 'Six anciens Alphabets'], [49, 'Pl. 15aa', 'Six anciens Alphabets'],
+    [50, 'Pl. 15bb', 'Six anciens Alphabets'], [51, 'Pl. 15cc', 'Six anciens Alphabets'], [52, 'Pl. 15dd', 'Six anciens Alphabets'],
+  ] },
+};

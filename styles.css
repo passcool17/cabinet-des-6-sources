@@ -186,3 +186,11 @@ textarea { width: 100%; font: 400 1rem/1.5 var(--sans); color: var(--ink); backg
 .brand em { color: var(--brass-2); }
 .small a[href="#/carte"] { display: inline-flex; align-items: center; min-height: 44px; padding: 0 6px; }
 @media (orientation: landscape) and (max-height: 520px) { #map { max-height: 250px; width: auto; } .mapbox { text-align: center; } }
+
+/* v1.0.2 : liens entre applis (couleurs pour liens.css) et liste des planches */
+:root { --lk-bg: var(--bg); --lk-fg: var(--ink); --lk-muted: var(--muted); --lk-line: var(--line); --lk-card: var(--paper); --lk-accent: var(--brass-2); --lk-accent-ink: var(--ox); --lk-accent-bg: var(--ink); --lk-on-accent: var(--bg); --lk-etabli: var(--ok); --lk-trad: var(--warn); --lk-mod: var(--ox); }
+.plate { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); color: var(--ink); text-decoration: none; }
+.plate .ic { flex: none; color: var(--muted); }
+.plate-v { flex: none; min-width: 4.4em; font: 600 .8rem var(--sans); color: var(--brass-2); }
+.plate-t { flex: 1; min-width: 0; font-size: .93rem; line-height: 1.35; overflow-wrap: anywhere; }
+.plate-t small { display: block; color: var(--muted); font: .75rem var(--sans); }

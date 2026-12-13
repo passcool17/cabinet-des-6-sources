@@ -1,7 +1,8 @@
-import { SOURCES, CATS, TIMELINE, MARKERS, SOUTH_UP, CLAIR, GLOSS, SRC_GLOSS, PARCOURS, QUIZ, DEFI } from './data.js';
+import { SOURCES, CATS, TIMELINE, MARKERS, SOUTH_UP, CLAIR, GLOSS, SRC_GLOSS, PARCOURS, QUIZ, DEFI, PLANCHES } from './data.js';
+import { initLiens, section as lkSection, constellation, parseHash, noteRetour, highlight, retourInline } from './liens.js';
 import { ic } from './icons.js';
 
-export const VERSION = '1.0.1';
+export const VERSION = '1.0.2';
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const norm = (s) => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[\u2019']/g, ' ');
@@ -223,6 +224,7 @@ function viewCarnet() {
     '<h2>' + ic('notebook', 20) + '<span>Mes notes</span></h2>' + (notes.length ? '<ul class="mini">' + notes.map((s) => '<li><button type="button" class="mini-b note" data-open="' + s.id + '"><span class="mini-t">' + esc(s.title) + '</span><span class="mini-n">' + esc(st.notes[s.id]) + '</span></button></li>').join('') + '</ul>' : '<p class="empty">Aucune note : écrivez-en une au bas d’une fiche. Elle reste sur ce téléphone.</p>') +
     '<h2>' + ic('info', 20) + '<span>Sources et méthode</span></h2><p class="small">Chaque extrait a été relu dans un fichier local avant d’être cité. Ce qui n’a pas pu être vérifié est dit clairement.</p>' +
     '<ul class="srcs">' + SOURCES.map((s) => '<li class="src"><p class="src-t">' + byId[s.id].n + '. ' + esc(s.title) + ' <span class="badge ' + s.verify.level + '">' + lvl[s.verify.level] + '</span></p><p class="src-m">' + esc(s.creator) + ' · ' + esc(s.place) + '</p><p class="src-v">' + esc(s.verify.text) + '</p>' + s.links.map((l) => ext(l.url, l.label)).join('') + '</li>').join('') + '</ul>' +
+    constellation('carnet') +
     '<p class="portal"><a class="btn wide" href="https://passcool17.github.io/">' + ic('back', 20) + '<span>Portail PassCool</span></a></p><p class="ver">Version ' + VERSION + ' · fonctionne hors ligne</p></section>';
 }
 
@@ -230,15 +232,23 @@ function viewCarnet() {
 let cur = null, closeTimer = 0, opener = null, openerKey = '';
 function sheetHTML(s) {
   const n = byId[s.id].n;
-  return '<header class="sh-h"><span class="c-ic">' + ic(s.icon, 26) + '</span><div><p class="c-meta"><span class="c-n">N\u00B0\u00A0' + n + '/6</span><span class="badge">' + esc(s.type) + '</span><span class="c-y">' + esc(s.year) + '</span></p><h2 id="sh-t">' + esc(s.title) + '</h2><p class="sub">' + esc(s.sub) + '</p></div></header>' +
+  return retourInline() + '<header class="sh-h"><span class="c-ic">' + ic(s.icon, 26) + '</span><div><p class="c-meta"><span class="c-n">N\u00B0\u00A0' + n + '/6</span><span class="badge">' + esc(s.type) + '</span><span class="c-y">' + esc(s.year) + '</span></p><h2 id="sh-t">' + esc(s.title) + '</h2><p class="sub">' + esc(s.sub) + '</p></div></header>' +
     '<div class="acts"><button type="button" class="btn tog" id="tg-v" aria-pressed="' + !!st.visited[s.id] + '">' + ic('eye', 20) + '<span>' + (st.visited[s.id] ? 'Vue' : 'Marquer vue') + '</span></button><button type="button" class="btn tog" id="tg-m" aria-pressed="' + !!st.marks[s.id] + '">' + ic('bookmark', 20) + '<span>' + (st.marks[s.id] ? 'Signet ajouté' : 'Signet') + '</span></button></div>' +
     '<p class="clair">' + ic('info', 20) + '<span>' + esc(CLAIR[s.id]) + '</span></p>' + glossHTML(SRC_GLOSS[s.id], 'sh') + '<h3>Fiche historique</h3><dl class="facts"><dt>Auteur</dt><dd>' + esc(s.creator) + '</dd><dt>Lieu</dt><dd>' + esc(s.place) + '</dd></dl>' + s.fiche.map((p) => '<p>' + esc(p) + '</p>').join('') +
     (s.excerpts.length ? '<h3>Extraits vérifiés</h3>' + s.excerpts.map((e) => '<figure class="ex"><figcaption>' + ic('quote', 16) + esc(e.ref) + '</figcaption><blockquote lang="' + (/^\(/.test(e.fr) ? 'fr' : 'en') + '">' + esc(e.en) + '</blockquote><p class="tr">' + esc(e.fr) + '</p></figure>').join('') : '') +
+    platesHTML(s.id) +
     '<div class="verify ' + s.verify.level + '">' + ic(s.verify.level === 'ok' ? 'check' : 'alert', 20) + '<p>' + esc(s.verify.text) + '</p></div>' +
     '<section class="vnote" aria-label="Note sur la vidéo"><h3>' + ic('play', 20) + '<span>Note sur la vidéo (horodatages)</span></h3><p class="small">Ce que dit la vidéo de Mind Unveiled (2019), présenté sans jugement. Ce ne sont pas des faits établis.</p><ul>' +
     s.video.map((v) => { const p = v.t.split(':').map(Number), sec = p[0] * 60 + p[1]; return '<li><a class="ts" href="https://youtu.be/79_2SqfVH_U?t=' + sec + '" target="_blank" rel="noopener noreferrer">' + esc(v.t) + '</a><span>' + esc(v.text) + '</span></li>'; }).join('') + '</ul></section>' +
+    lkSection('cabinet/' + s.id) +
     '<h3>Source directe</h3>' + s.links.map((l) => ext(l.url, l.label, 'btn wide ext')).join('') +
     '<label class="note-l" for="note">Ma note (gardée sur ce téléphone)</label><textarea id="note" rows="3" maxlength="600" placeholder="Une idée, une question…"></textarea>';
+}
+// Liste courte des planches (titres du catalogue Gallica seulement, images non regardées).
+function platesHTML(id) {
+  const P = PLANCHES[id]; if (!P) return '';
+  return '<h3>Planches à voir (titres du catalogue Gallica)</h3><p class="small">Titres recopiés des légendes du catalogue Gallica. Les images n’ont pas été regardées ici : ouvre chaque vue toi-même.</p><ul class="lk-plates plates">' +
+    P.items.map(([v, pl, t]) => '<li id="pl-' + v + '"><a class="plate" href="' + P.ark + 'f' + v + '.item" target="_blank" rel="noopener noreferrer"><span class="plate-v">Vue ' + v + '</span><span class="plate-t">Planche intitulée « ' + esc(t) + ' » <small>' + esc(pl) + '</small></span>' + ic('ext', 18) + '</a></li>').join('') + '</ul>';
 }
 function isBottomSheet() { return !matchMedia('(min-width: 1000px)').matches; }
 function openSheet(id, dir = 0) {
@@ -321,8 +331,15 @@ function render(focus) {
 }
 function route() {
   const v = (location.hash.match(/^#\/(\w+)/) || [])[1]; const next = VIEWS[v] ? v : 'cabinet';
-  if (next === view) return; view = next;
-  if (document.startViewTransition && !reduced() && $('#h1')) { document.documentElement.classList.add('vt'); const t = document.startViewTransition(() => render(true)); t.finished.finally(() => document.documentElement.classList.remove('vt')); } else render(true);
+  if (next === view) { deep(); return; } view = next;
+  if (document.startViewTransition && !reduced() && $('#h1')) { document.documentElement.classList.add('vt'); const t = document.startViewTransition(() => render(true)); t.updateCallbackDone.then(deep, deep); t.finished.finally(() => document.documentElement.classList.remove('vt')); } else { render(true); deep(); }
+}
+// Lien profond : #/<vue>/<fiche | repère>[/vue-<n>][?de=<appli>&retour=<élément>]
+function deep() {
+  noteRetour('header.bar');
+  const [, id, sub] = parseHash().parts; if (!id) return;
+  if (byId[id]) { openSheet(id); const m = /^vue-(\d+)$/.exec(sub || ''); if (m) setTimeout(() => highlight(document.getElementById('pl-' + m[1])), reduced() ? 0 : 260); return; }
+  if (view === 'carte' && MARKERS.some((k) => k.id === id)) selectMarker(id);
 }
 
 function init() {
@@ -342,6 +359,7 @@ function init() {
   });
   document.addEventListener('input', (e) => { if (e.target.id === 'q') { query = e.target.value; const c = $('#cards'); if (c) c.innerHTML = cardsHTML(); } });
   initSwipe(); updatePill();
+  initLiens({ app: 'cabinet', header: 'header.bar' });
   addEventListener('hashchange', route); route();
   if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
 }
