@@ -1,7 +1,7 @@
 import { SOURCES, CATS, TIMELINE, MARKERS, SOUTH_UP, CLAIR, GLOSS, SRC_GLOSS, PARCOURS, QUIZ, DEFI } from './data.js';
 import { ic } from './icons.js';
 
-export const VERSION = '1.0.0';
+export const VERSION = '1.0.1';
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const norm = (s) => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[\u2019']/g, ' ');
@@ -44,7 +44,7 @@ function snippet(s, q) {
 function cardsHTML() {
   const q = norm(query.trim());
   const list = SOURCES.filter((s) => (cat === 'tous' || s.cat === cat) && (!q || q.split(/\s+/).every((w) => HAY[s.id].includes(w))));
-  if (!list.length) return '<p class="empty" role="status">' + ic('search') + '<span>Aucune source ne correspond. Essayez « laiton », « 1729 » ou « Venise ».</span></p>';
+  if (!list.length) return '<p class="empty" role="status">' + ic('search') + '<span>Aucune source ne correspond. Essayez « laiton », « 1729 » ou « Venise ».</span></p>';
   return '<ul class="shelf" role="list">' + list.map((s) => {
     const n = byId[s.id].n, sn = q ? snippet(s, q.split(/\s+/)[0]) : '';
     return '<li class="card" style="view-transition-name:c-' + s.id + '"><button type="button" class="card-b" data-open="' + s.id + '" aria-label="' + esc(s.title + ', ' + s.year) + '">' +
@@ -81,7 +81,7 @@ function mapSVG() {
 }
 function viewCarte() {
   return '<section class="view"><h1 id="h1">Carte 1450</h1><p class="lede">Schéma simplifié de la mappemonde de Fra Mauro. Elle est orientée le sud en haut. Faites-la tourner du doigt ou avec le bouton.</p>' +
-    '<div class="mapbox"><p class="defi-b" id="defi-b" role="status" hidden></p>' + mapSVG() + '</div>' +
+    '<p class="defi-b" id="defi-b" role="status" hidden></p><div class="mapbox">' + mapSVG() + '</div>' +
     '<div class="mapctl"><div class="rose" aria-hidden="true"><svg viewBox="0 0 48 48" width="48" height="48"><circle cx="24" cy="24" r="22" class="rose-c"/><g id="needle"><path d="M24 6 29 24H19z" class="n-n"/><path d="M24 42 19 24h10z" class="n-s"/><text x="24" y="17.5" text-anchor="middle" class="rose-t">N</text></g></svg></div>' +
     '<p class="deg" id="deg" role="status">0° · Sud en haut</p><button type="button" class="btn primary" id="flip">' + ic('rotate', 20) + '<span>Nord en haut</span></button></div>' +
     '<label class="range"><span>Rotation</span><input id="rot" type="range" min="0" max="359" step="1" value="0" aria-valuetext="0 degré, sud en haut"></label>' +
@@ -95,22 +95,35 @@ function drawMap() {
   const r = angle + 180;
   $('#mg').setAttribute('transform', 'rotate(' + r.toFixed(2) + ' 200 200)');
   const rad = r * Math.PI / 180, c = Math.cos(rad), s = Math.sin(rad);
-  const pts = MARKERS.map((m) => { const dx = m.x - 200, dy = m.y - 200; return { m, x: 200 + dx * c - dy * s, y: 200 + dx * s + dy * c, w: Math.max(...(m.label.length > 12 ? m.label.split(' ') : [m.label]).map((x) => x.length)) * 7.9 + 6, h2: m.label.length > 12 ? 15 : 0 }; });
-  const placed = pts.map((p) => ({ l: p.x - 9, r: p.x + 9, t: p.y - 9, b: p.y + 9 }));
-  const hit = (q) => placed.some((o) => q.l < o.r && o.l < q.r && q.t < o.b && o.t < q.b) || q.l < 2 || q.r > 398 || q.t < 2 || q.b > 398;
-  for (const p of pts) {
-    const cands = [[0, 24, 'middle'], [0, -14, 'middle'], [13, 5, 'start'], [-13, 5, 'end'], [0, 38, 'middle'], [0, -28, 'middle'], [13, -12, 'start'], [-13, -12, 'end'], [13, 20, 'start'], [-13, 20, 'end'], [0, 54, 'middle'], [0, -44, 'middle']];
-    let pick = cands[0], box = null;
-    for (const cd of cands) {
-      const l = cd[2] === 'middle' ? p.x + cd[0] - p.w / 2 : cd[2] === 'start' ? p.x + cd[0] : p.x + cd[0] - p.w;
-      const yy = cd[1] < 0 ? cd[1] - p.h2 : cd[1]; const q = { l, r: l + p.w, t: p.y + yy - 13, b: p.y + yy + 4 + p.h2 };
-      if (!hit(q)) { pick = cd; box = q; break; }
-    }
-    if (!box) { for (const cd of cands) { const l = cd[2] === 'middle' ? p.x + cd[0] - p.w / 2 : cd[2] === 'start' ? p.x + cd[0] : p.x + cd[0] - p.w; if (l >= 2 && l + p.w <= 398) { pick = cd; break; } } }
-    if (box) placed.push(box);
-    const g = svg.querySelector('.mk[data-mk="' + p.m.id + '"]');
+  const gs = MARKERS.map((m) => { const dx = m.x - 200, dy = m.y - 200; return { m, x: 200 + dx * c - dy * s, y: 200 + dx * s + dy * c }; });
+  const taken = gs.map((p) => ({ l: p.x - 8, r: p.x + 8, t: p.y - 8, b: p.y + 8 }));
+  const over = (q) => taken.some((o) => q.l < o.r + 1 && o.l < q.r + 1 && q.t < o.b + 1 && o.t < q.b + 1);
+  const inside = (q) => q.l >= 3 && q.r <= 397 && q.t >= 3 && q.b <= 397;
+  // Ordre : longévité — place chaque étiquette près de son point, dans le cadre, sans toucher les autres.
+  const order = gs.map((p, i) => i).sort((i, j) => gs[j].m.label.length - gs[i].m.label.length);
+  const res = {};
+  for (const i of order) {
+    const p = gs[i], g = svg.querySelector('.mk[data-mk="' + p.m.id + '"]'), t = g.querySelector('.ml');
     g.setAttribute('transform', 'translate(' + p.x.toFixed(1) + ' ' + p.y.toFixed(1) + ')');
-    const t = g.querySelector('.ml'); t.setAttribute('x', pick[0]); t.setAttribute('y', pick[1] < 0 ? pick[1] - p.h2 : pick[1]); t.setAttribute('text-anchor', pick[2]); for (const ts of t.querySelectorAll('tspan')) ts.setAttribute('x', pick[0]);
+    const cands = [];
+    for (const [rad, ux, uy] of [[22, 0, 1], [22, 0, -1], [16, 1, 0], [16, -1, 0], [19, .7, .7], [19, -.7, .7], [19, .7, -.7], [19, -.7, -.7], [34, 0, 1], [34, 0, -1], [30, 1, 0], [30, -1, 0], [32, .7, .7], [32, -.7, .7], [32, .7, -.7], [32, -.7, -.7]]) cands.push([ux * rad, uy * rad, ux > 0.3 ? 'start' : ux < -0.3 ? 'end' : 'middle', uy]);
+    let best = null;
+    for (const cd of cands) {
+      t.setAttribute('x', cd[0]); t.setAttribute('text-anchor', cd[2]);
+      const bb0 = t.getBBox(), h = bb0.height, lines = t.querySelectorAll('tspan').length || 1;
+      const base = cd[3] > 0.3 ? cd[1] + 12 : cd[3] < -0.3 ? cd[1] - 4 - (lines - 1) * 15 : cd[1] + 5 - (lines - 1) * 7.5;
+      t.setAttribute('y', base); for (const ts of t.querySelectorAll('tspan')) ts.setAttribute('x', cd[0]);
+      const bb = t.getBBox(); const q = { l: p.x + bb.x, r: p.x + bb.x + bb.width, t: p.y + bb.y, b: p.y + bb.y + bb.height };
+      if (!inside(q)) continue;
+      const ok = !over(q);
+      const cx = (q.l + q.r) / 2, cy = (q.t + q.b) / 2, dist = Math.hypot(Math.max(0, Math.abs(cx - p.x) - bb.width / 2), Math.max(0, Math.abs(cy - p.y) - bb.height / 2));
+      const score = (ok ? 0 : 1000) + dist;
+      if (!best || score < best.score) best = { score, y: base, x: cd[0], an: cd[2], q, ok };
+      if (ok && cands.indexOf(cd) < 8) break;
+    }
+    if (!best) best = { x: 0, y: 24, an: 'middle', q: null };
+    t.setAttribute('x', best.x); t.setAttribute('y', best.y); t.setAttribute('text-anchor', best.an); for (const ts of t.querySelectorAll('tspan')) ts.setAttribute('x', best.x);
+    if (best.q) taken.push(best.q);
   }
   $('#needle').setAttribute('transform', 'rotate(' + r.toFixed(2) + ' 24 24)');
   const d = mod(angle), lab = d === 0 ? 'Sud en haut' : d === 180 ? 'Nord en haut' : d < 180 ? 'entre sud et nord' : 'entre nord et sud';
@@ -137,7 +150,7 @@ function mirror() { const b = $('#defi-b'), q = $('#defi-q'); if (!b) return; b.
 function defiCheck(id) {
   if (!defi) return false; const want = DEFI[defi.i], s = $('#defi-s'), q = $('#defi-q'), box = $('#defi');
   if (id === want) { defi.streak++; defi.i++; st.best = Math.max(st.best || 0, defi.streak); save(); box.classList.remove('bad'); box.classList.add('good'); buzz();
-    if (defi.i >= DEFI.length) { q.textContent = 'Bravo, les trois trouvés ! Tu sais lire une carte le sud en haut.'; $('#defi-go span').textContent = 'Rejouer'; $('#defi-go').hidden = false; mirror(); s.textContent = 'Série : ' + defi.streak + ' · Record : ' + st.best; defi = null; return true; }
+    if (defi.i >= DEFI.length) { q.textContent = 'Bravo, les trois trouvés ! Tu sais lire une carte orientée sud en haut.'; $('#defi-go span').textContent = 'Rejouer'; $('#defi-go').hidden = false; mirror(); s.textContent = 'Série : ' + defi.streak + ' · Record : ' + st.best; defi = null; return true; }
     defiAsk(); q.insertAdjacentHTML('afterbegin', 'Bien vu ! ');
   } else { defi.streak = 0; box.classList.remove('good'); box.classList.add('bad'); buzz(); q.innerHTML = 'Presque : ça, c’est ' + esc(MARKERS.find((m) => m.id === id).label) + '. Cherche encore <strong>' + esc(MARKERS.find((m) => m.id === want).label) + '</strong>.'; }
   mirror(); s.textContent = 'Série : ' + defi.streak + ' · Record : ' + (st.best || 0);
@@ -206,15 +219,15 @@ function viewCarnet() {
   const lvl = { ok: 'Vérifié', partial: 'Vérifié en partie' };
   return '<section class="view"><h1 id="h1">Carnet de visite</h1>' +
     '<div class="stat"><div class="ring-p" style="--p:' + (vc / 6) + '" aria-hidden="true"></div><p><strong>' + vc + '/6</strong> sources vues</p></div>' +
-    '<p class="small">Parcours découverte : ' + PARCOURS.filter((p) => st.steps[p.id]).length + '/5 · Quiz : ' + QUIZ.filter((q, i) => st.quiz[i] === q.ok).length + '/' + QUIZ.length + ' · Record défi carte : ' + (st.best || 0) + '</p>' + '<h2>' + ic('bookmark', 20) + '<span>Signets</span></h2>' + (marks.length ? '<ul class="mini">' + marks.map((s) => '<li><button type="button" class="mini-b" data-open="' + s.id + '">' + ic(s.icon, 20) + '<span>' + esc(s.title) + '</span></button></li>').join('') + '</ul>' : '<p class="empty">Aucun signet pour l’instant : touchez le signet dans une fiche.</p>') +
-    '<h2>' + ic('notebook', 20) + '<span>Mes notes</span></h2>' + (notes.length ? '<ul class="mini">' + notes.map((s) => '<li><button type="button" class="mini-b note" data-open="' + s.id + '"><span class="mini-t">' + esc(s.title) + '</span><span class="mini-n">' + esc(st.notes[s.id]) + '</span></button></li>').join('') + '</ul>' : '<p class="empty">Aucune note : écrivez-en une au bas d’une fiche. Elle reste sur ce téléphone.</p>') +
+    '<p class="small">Parcours découverte : ' + PARCOURS.filter((p) => st.steps[p.id]).length + '/5 · Quiz : ' + QUIZ.filter((q, i) => st.quiz[i] === q.ok).length + '/' + QUIZ.length + ' · Record défi carte : ' + (st.best || 0) + '</p>' + '<h2>' + ic('bookmark', 20) + '<span>Signets</span></h2>' + (marks.length ? '<ul class="mini">' + marks.map((s) => '<li><button type="button" class="mini-b" data-open="' + s.id + '">' + ic(s.icon, 20) + '<span>' + esc(s.title) + '</span></button></li>').join('') + '</ul>' : '<p class="empty">Aucun signet pour l’instant : touchez le signet dans une fiche.</p>') +
+    '<h2>' + ic('notebook', 20) + '<span>Mes notes</span></h2>' + (notes.length ? '<ul class="mini">' + notes.map((s) => '<li><button type="button" class="mini-b note" data-open="' + s.id + '"><span class="mini-t">' + esc(s.title) + '</span><span class="mini-n">' + esc(st.notes[s.id]) + '</span></button></li>').join('') + '</ul>' : '<p class="empty">Aucune note : écrivez-en une au bas d’une fiche. Elle reste sur ce téléphone.</p>') +
     '<h2>' + ic('info', 20) + '<span>Sources et méthode</span></h2><p class="small">Chaque extrait a été relu dans un fichier local avant d’être cité. Ce qui n’a pas pu être vérifié est dit clairement.</p>' +
     '<ul class="srcs">' + SOURCES.map((s) => '<li class="src"><p class="src-t">' + byId[s.id].n + '. ' + esc(s.title) + ' <span class="badge ' + s.verify.level + '">' + lvl[s.verify.level] + '</span></p><p class="src-m">' + esc(s.creator) + ' · ' + esc(s.place) + '</p><p class="src-v">' + esc(s.verify.text) + '</p>' + s.links.map((l) => ext(l.url, l.label)).join('') + '</li>').join('') + '</ul>' +
     '<p class="portal"><a class="btn wide" href="https://passcool17.github.io/">' + ic('back', 20) + '<span>Portail PassCool</span></a></p><p class="ver">Version ' + VERSION + ' · fonctionne hors ligne</p></section>';
 }
 
 // ---- Fiche (tiroir du bas)
-let cur = null, closeTimer = 0;
+let cur = null, closeTimer = 0, opener = null, openerKey = '';
 function sheetHTML(s) {
   const n = byId[s.id].n;
   return '<header class="sh-h"><span class="c-ic">' + ic(s.icon, 26) + '</span><div><p class="c-meta"><span class="c-n">N\u00B0\u00A0' + n + '/6</span><span class="badge">' + esc(s.type) + '</span><span class="c-y">' + esc(s.year) + '</span></p><h2 id="sh-t">' + esc(s.title) + '</h2><p class="sub">' + esc(s.sub) + '</p></div></header>' +
@@ -230,6 +243,7 @@ function sheetHTML(s) {
 function isBottomSheet() { return !matchMedia('(min-width: 1000px)').matches; }
 function openSheet(id, dir = 0) {
   const s = byId[id]; if (!s) return; const d = $('#sheet');
+  if (!d.open && document.activeElement && document.activeElement !== document.body) { opener = document.activeElement; openerKey = opener.dataset.open || ''; }
   const fill = () => {
     cur = s; $('#sh-body').innerHTML = sheetHTML(s); $('.sh-scroll', d).scrollTop = 0;
     $('#note').value = st.notes[id] || '';
@@ -288,7 +302,7 @@ function initSwipe() {
   top.addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch' || e.target.closest('#sh-close')) return; begin(e.clientX, e.clientY, true); top.setPointerCapture(e.pointerId); });
   top.addEventListener('pointermove', (e) => { if (e.pointerType !== 'touch') move(e.clientX, e.clientY); });
   top.addEventListener('pointerup', (e) => { if (e.pointerType !== 'touch') end(); });
-  d.addEventListener('close', () => { d.style.transform = ''; d.classList.remove('dragging'); on = false; cur = null; if (view === 'carnet' || view === 'cabinet') render(false); });
+  d.addEventListener('close', () => { d.style.transform = ''; d.classList.remove('dragging'); on = false; cur = null; if (view === 'carnet' || view === 'cabinet') render(false); const back = opener && opener.isConnected ? opener : openerKey ? document.querySelector('[data-open="' + openerKey + '"]') : null; if (back && back.checkVisibility()) back.focus({ preventScroll: true }); opener = null; openerKey = ''; });
   d.addEventListener('cancel', (e) => { e.preventDefault(); closeSheet(); });
   d.addEventListener('click', (e) => { if (e.target === d) closeSheet(); });
 }

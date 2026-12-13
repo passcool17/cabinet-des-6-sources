@@ -1,7 +1,7 @@
 # Cabinet des 6 sources
 
 **Lien :** https://passcool17.github.io/cabinet-des-6-sources/
-**Version :** 1.0.0 (cache SW `cabinet-des-6-sources-1.0.0`) · **État :** publié, en attente du test de Testeur QA.
+**Version :** 1.0.1 (cache SW `cabinet-des-6-sources-1.0.1`) · **État :** v1.0.1 publiée après l'échec QA de la v1.0.0 (0 P1, 2 P2, 8 P3) ; en attente du retest de Testeur QA.
 
 Cabinet de curiosités neutre, pensé pour le Samsung Galaxy S20 FE (412×915) et lisible par un ado de 14 ans. Ton respectueux et factuel : chaque source est montrée telle qu'elle est, avec son lien direct ; les idées de la vidéo restent dans des blocs « Note sur la vidéo » avec horodatage. À chacun de juger.
 
@@ -37,3 +37,9 @@ Correction faite au brief : la notice Stanford dit que le sud en haut est *inhab
 ## Prochaines étapes
 - Test de Testeur QA · jeux & apps.
 - Carte du Portail PassCool (apps.json) après le test.
+
+## v1.0.1 (corrections QA v1.0.0)
+- P2 #1 : placement des étiquettes de la carte refait (mesure réelle getBBox, positions proches du point, toujours dans le SVG). Testé tous les 5° de 0 à 355°.
+- P2 #2 : bannière du défi placée dans le flux au-dessus de la carte, texte sur plusieurs lignes sans troncature.
+- P3 : espaces insécables dans 3 messages ; focus rendu à l'élément déclencheur à la fermeture d'une fiche ; carte limitée à 250 px de haut en paysage ; contraste du bouton principal et du « 6 » du logo en clair ; lien « Carte 1450 » de Découvrir agrandi ; « carte orientée sud en haut ».
+- Non corrigés : P3 texte système 150 % (titre d'en-tête coupé), P3 mise à jour visible au 2e rechargement, P3 barre d'onglets étirée sur bureau.

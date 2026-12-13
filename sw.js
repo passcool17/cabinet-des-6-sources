@@ -1,5 +1,5 @@
 /* Cabinet des 6 sources : service worker versionné. Changer VERSION à chaque publication (et dans js/app.js). */
-const VERSION = '1.0.0';
+const VERSION = '1.0.1';
 const CACHE = 'cabinet-des-6-sources-' + VERSION;
 const CORE = ['./', 'index.html', 'styles.css', 'manifest.webmanifest', 'js/app.js', 'js/data.js', 'js/icons.js',
   'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'og.png'];

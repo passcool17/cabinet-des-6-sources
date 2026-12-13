@@ -173,8 +173,8 @@ await session({ width: 412, height: 915 }, 'light', async (page) => {
   await page.click('#theme'); await page.waitForTimeout(300);
   // SW + hors ligne
   await page.evaluate(() => navigator.serviceWorker.ready); await page.reload(); await page.waitForTimeout(800);
-  const ck = await page.evaluate(async () => { const k = await caches.keys(); const c = await caches.open('cabinet-des-6-sources-1.0.0'); return { k, n: (await c.keys()).length }; });
-  ok(ck.k.includes('cabinet-des-6-sources-1.0.0') && ck.n >= 12, 'SW : cache cabinet-des-6-sources-1.0.0 (' + ck.n + ' fichiers)');
+  const ck = await page.evaluate(async () => { const k = await caches.keys(); const c = await caches.open('cabinet-des-6-sources-1.0.1'); return { k, n: (await c.keys()).length }; });
+  ok(ck.k.includes('cabinet-des-6-sources-1.0.1') && ck.n >= 12, 'SW : cache cabinet-des-6-sources-1.0.1 (' + ck.n + ' fichiers)');
   await page.context().setOffline(true);
   await page.goto(BASE + '#/carte'); await page.waitForSelector('#map'); await page.waitForTimeout(300);
   ok(await page.locator('.mk').count() === 6, 'hors ligne : la carte se charge');
@@ -253,6 +253,78 @@ await session({ width: 1280, height: 800 }, 'light', async (page) => {
   await page.click('[data-open=della-porta]'); await open(page); await page.waitForTimeout(500);
   await page.screenshot({ path: SHOTS + '/13-bureau.png' });
 });
+
+
+// ---- v1.0.1 : étiquettes à tous les 5°, bannière du défi, focus, paysage
+await session({ width: 412, height: 915 }, 'light', async (page) => {
+  await go(page, '#/carte');
+  const bad = [], far = [], ovl = []; let maxD = 0;
+  for (let ang = 0; ang < 360; ang += 5) {
+    await page.$eval('#rot', (e, a) => { e.value = a; e.dispatchEvent(new Event('input', { bubbles: true })); }, ang);
+    const r = await page.evaluate(() => {
+      const svg = document.querySelector('#map'), B = svg.getBoundingClientRect(), k = svg.getScreenCTM().a;
+      const L = [...svg.querySelectorAll('.mk')].map((g) => { const d = g.querySelector('.dot').getBoundingClientRect(), b = g.querySelector('.ml').getBoundingClientRect();
+        const dx = Math.max(b.left - (d.left + d.width / 2), (d.left + d.width / 2) - b.right, 0), dy = Math.max(b.top - (d.top + d.height / 2), (d.top + d.height / 2) - b.bottom, 0);
+        return { id: g.dataset.mk, l: b.left, r: b.right, t: b.top, b: b.bottom, dist: Math.hypot(dx, dy) / k }; });
+      const out = L.filter((a) => a.l < B.left + 1 || a.r > B.right - 1 || a.t < B.top + 1 || a.b > B.bottom - 1).map((a) => a.id);
+      const ov = []; for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) { const a = L[i], b = L[j]; if (a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b) ov.push(a.id + '/' + b.id); }
+      return { out, ov, md: Math.max(...L.map((a) => a.dist)), far: L.filter((a) => a.dist > 30).map((a) => a.id + ':' + a.dist.toFixed(0)) };
+    });
+    if (r.out.length) bad.push(ang + ':' + r.out); if (r.ov.length) ovl.push(ang + ':' + r.ov); if (r.far.length) far.push(ang + ':' + r.far); maxD = Math.max(maxD, r.md);
+  }
+  console.log('  étiquettes 0..355° : distance max point→étiquette ' + maxD.toFixed(1) + ' unités SVG');
+  ok(bad.length === 0, 'étiquettes dans le SVG à chaque 5° ' + bad.slice(0, 6).join(' | '));
+  ok(ovl.length === 0, 'étiquettes sans chevauchement à chaque 5° ' + ovl.slice(0, 6).join(' | '));
+  ok(far.length === 0, 'chaque étiquette reste près de son point (<= 30) ' + far.slice(0, 6).join(' | '));
+  for (const ang of [0, 70, 90, 110, 180, 250, 290]) {
+    await page.$eval('#rot', (e, a) => { e.value = a; e.dispatchEvent(new Event('input', { bubbles: true })); }, ang); await page.waitForTimeout(100);
+    await page.$eval('.mapbox', (e) => e.scrollIntoView({ block: 'center' }));
+    await page.screenshot({ path: SHOTS + '/carte-angle' + ang + '.png' });
+  }
+  await page.$eval('#rot', (e) => { e.value = 120; e.dispatchEvent(new Event('input', { bubbles: true })); });
+  await page.click('#defi-go'); await page.waitForTimeout(700);
+  const tapMk = async (id) => { await page.waitForTimeout(300); const p = await page.$eval('.mk[data-mk=' + id + '] .dot', (e) => { const r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }); await page.touchscreen.tap(p.x, p.y); await page.waitForTimeout(200); };
+  await tapMk('tartaria'); await tapMk('venise'); await tapMk('jerusalem'); await page.waitForTimeout(500);
+  const bn = await page.evaluate(() => { const b = document.querySelector('#defi-b'), m = document.querySelector('#map'); const br = b.getBoundingClientRect(), mr = m.getBoundingClientRect(); return { txt: b.textContent, sw: b.scrollWidth, cw: b.clientWidth, bottom: br.bottom, top: mr.top, hidden: b.hidden, pos: getComputedStyle(b).position }; });
+  console.log('  bannière défi : ' + JSON.stringify(bn));
+  ok(!bn.hidden && /Bravo, les trois trouvés\s! Tu sais lire une carte orientée sud en haut\./.test(bn.txt), 'défi terminé : texte complet');
+  ok(bn.sw <= bn.cw && bn.pos === 'static', 'bannière non tronquée, dans le flux');
+  ok(bn.bottom <= bn.top, 'bannière au-dessus de la carte, sans recouvrement (' + bn.bottom.toFixed(0) + ' <= ' + bn.top.toFixed(0) + ')');
+  await page.$eval('#defi-b', (e) => e.scrollIntoView({ block: 'center' })); await page.waitForTimeout(200);
+  await page.screenshot({ path: SHOTS + '/defi-fin.png' });
+  // focus restauré
+  await page.goto(BASE + '#/cabinet'); await settle(page);
+  await page.focus('[data-open=della-porta]'); await page.keyboard.press('Enter'); await open(page); await page.waitForTimeout(400);
+  await page.click('#sh-close'); ok(await closed(page), 'fermer'); await page.waitForTimeout(300);
+  ok(await page.evaluate(() => document.activeElement?.dataset?.open) === 'della-porta', 'focus rendu à la carte déclencheuse : ' + await page.evaluate(() => document.activeElement?.outerHTML?.slice(0, 60)));
+  await page.click('.tabs a[data-v=carnet]'); await settle(page);
+  ok(!/ : /.test((await page.textContent('main'))), 'carnet : espaces insécables');
+});
+await session({ width: 915, height: 412 }, 'light', async (page) => {
+  await go(page, '#/carte');
+  const h = await page.$eval('#map', (e) => e.getBoundingClientRect().height);
+  ok(h <= 252, 'paysage : carte <= 250 px (' + h.toFixed(0) + ')');
+  await page.$eval('#map', (e) => e.scrollIntoView({ block: 'center' })); await page.waitForTimeout(200);
+  const vis = await page.$eval('#map', (e) => { const r = e.getBoundingClientRect(); return r.bottom <= document.querySelector('.tabs').getBoundingClientRect().top + 1; });
+  ok(vis, 'paysage : carte entière visible au-dessus des onglets après défilement');
+  await page.screenshot({ path: SHOTS + '/paysage-carte.png' });
+});
+
+
+// ---- mise à jour SW 1.0.0 -> 1.0.1
+{
+  const ctx = await browser.newContext({ viewport: { width: 412, height: 915 } });
+  await ctx.addInitScript(() => { if (!localStorage.getItem('cab6.seeded')) { localStorage.setItem('cab6.seeded', '1'); } });
+  const page = await ctx.newPage();
+  await page.goto(BASE); await page.evaluate(() => navigator.serviceWorker.ready);
+  await page.evaluate(async () => { for (const k of await caches.keys()) await caches.delete(k); const c = await caches.open('cabinet-des-6-sources-1.0.0'); await c.put('./index.html', new Response('<p>ancien</p>')); await navigator.serviceWorker.getRegistration().then((r) => r && r.unregister()); });
+  await page.reload(); await page.evaluate(() => navigator.serviceWorker.ready); await page.waitForTimeout(1200);
+  const k = await page.evaluate(() => caches.keys());
+  ok(k.includes('cabinet-des-6-sources-1.0.1') && !k.includes('cabinet-des-6-sources-1.0.0'), 'SW : mise à jour 1.0.0 -> 1.0.1, ancien cache supprimé (' + k.join(',') + ')');
+  await ctx.setOffline(true); await page.goto(BASE + '#/decouvrir'); await page.waitForSelector('.step');
+  ok(await page.locator('.step').count() === 5, 'hors ligne après mise à jour : Découvrir');
+  await ctx.close();
+}
 
 await browser.close();
 console.log('\nRésultat : ' + pass + ' réussis, ' + fail + ' échecs');
