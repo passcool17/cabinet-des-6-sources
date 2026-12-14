@@ -16,6 +16,9 @@ Cabinet de curiosités neutre, pensé pour le Samsung Galaxy S20 FE (412×915) e
 
 
 
+## v1.0.5 : cache vidé après les fichiers vides servis par Pages
+- VERSION 1.0.5 (sw.js et js/app.js) : le nouveau cache remplace celui de la 1.0.4, qui pouvait garder js/app.js et js/icons.js vides (0 octet) et bloquer l’appli sur « Chargement… ». Le service worker ne met plus en cache un .js/.css/.json vide, et l’installation échoue (l’ancien service worker reste) si un fichier de base est vide.
+
 ## v1.0.4 : corrections QA des liens (1 P2, 1 P3)
 - P2 : quand un lien ouvre une fiche sur une planche, la pastille « ← Retour à … » est maintenant dans la barre fixe du haut de la fiche, visible et touchable à l’arrivée sans remonter. La pastille fixe derrière la fiche est cachée tant qu’une fiche est ouverte. Un clic à la souris sur la pastille marche aussi (la capture du pointeur de la barre ne s’applique plus à la pastille).
 - P3 : la planche visée garde une mise en avant nette (bordure 2 px, fond teinté, halo) tant que la fiche est ouverte, avec une brève pulsation (2 fois), aucune si mouvement réduit.

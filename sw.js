@@ -1,10 +1,24 @@
 /* Cabinet des 6 sources : service worker versionné. Changer VERSION à chaque publication (et dans js/app.js). */
-const VERSION = '1.0.4';
+const VERSION = '1.0.5';
 const CACHE = 'cabinet-des-6-sources-' + VERSION;
 const CORE = ['./', 'index.html', 'styles.css', 'manifest.webmanifest', 'js/app.js', 'js/data.js', 'js/icons.js', 'js/liens.js', 'liens.json', 'liens.css',
   'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'og.png'];
+// Un .js/.css/.json vide (ex. déploiement Pages raté) n’est jamais mis en cache.
+const CODE = /\.(js|css|json)$/;
+async function isEmpty(url, r) {
+  if (!CODE.test(new URL(url, location.href).pathname)) return false;
+  if (r.headers.get('content-length') === '0') return true;
+  return (await r.clone().arrayBuffer()).byteLength === 0;
+}
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE.map((u) => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then(async (c) => {
+    for (const u of CORE) {
+      const req = new Request(u, { cache: 'reload' });
+      const r = await fetch(req);
+      if (!r.ok || await isEmpty(req.url, r)) throw new Error('install : fichier absent ou vide ' + u);
+      await c.put(req, r);
+    }
+  }).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith('cabinet-des-6-sources-') && k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
@@ -17,8 +31,8 @@ self.addEventListener('fetch', (e) => {
       .catch(() => caches.match('index.html')));
     return;
   }
-  e.respondWith(caches.match(req, { ignoreSearch: true }).then((hit) => hit || fetch(req).then((r) => {
-    if (r.ok) { const copy = r.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); }
+  e.respondWith(caches.match(req, { ignoreSearch: true }).then((hit) => hit || fetch(req).then(async (r) => {
+    if (r.ok && !(await isEmpty(req.url, r))) { const copy = r.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); }
     return r;
   })));
 });
