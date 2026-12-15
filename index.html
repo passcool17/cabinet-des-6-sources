@@ -25,6 +25,75 @@
 <link rel="stylesheet" href="styles.css">
 <link rel="stylesheet" href="liens.css">
 <script>try{var t=JSON.parse(localStorage.getItem('cab6.theme'));if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<script>
+/* Garde de démarrage v1.0.6 : si l’appli n’a pas démarré après ~8 s (ou si js/app.js est en erreur), recharge UNE fois (?v= horodatage, drapeau sessionStorage). Encore bloquée après ce rechargement : message + « Réessayer ». Jamais de boucle. */
+(function () {
+  var KEY = 'cab6.bootReload', DELAY = 8000, done = false, timer = 0;
+  var get = function () { try { return sessionStorage.getItem(KEY); } catch (e) { return null; } };
+  var set = function (v) { try { if (v) sessionStorage.setItem(KEY, v); else sessionStorage.removeItem(KEY); } catch (e) {} };
+  var busted = function (keep) {
+    var u = new URL(location.href);
+    if (keep) u.searchParams.set('v', String(Date.now())); else u.searchParams.delete('v');
+    return u.pathname + u.search + u.hash;
+  };
+  var clean = function () { if (new URL(location.href).searchParams.has('v')) history.replaceState(history.state, '', busted(false)); };
+  function booted() {
+    if (done) return;
+    done = true; clearTimeout(timer); set(null); clean();
+    var f = document.getElementById('boot-fail'); if (f) f.remove();
+  }
+  function showFail() {
+    if (done || window.__appBooted) return booted();
+    if (document.getElementById('boot-fail')) return;
+    var main = document.getElementById('main'); if (!main) return;
+    main.innerHTML = '<section class="boot-fail" id="boot-fail" role="alert" aria-labelledby="boot-fail-t">'
+      + '<svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>'
+      + '<h1 id="boot-fail-t">L’application n’a pas pu démarrer</h1>'
+      + '<p>Le chargement a échoué, même après un nouvel essai. Vérifie ta connexion, puis réessaie.</p>'
+      + '<button type="button" class="btn primary" id="boot-retry">Réessayer</button></section>';
+    document.getElementById('boot-retry').addEventListener('click', function () {
+      try { navigator.vibrate && navigator.vibrate(10); } catch (e) {}
+      set(null); location.replace(busted(true));
+    });
+    try { document.getElementById('boot-retry').focus({ preventScroll: true }); } catch (e) {}
+  }
+  function recover() {
+    if (done || window.__appBooted) return booted();
+    clearTimeout(timer);
+    if (get()) { showFail(); return; }
+    set('1');
+    /* Sans sessionStorage (bloqué), impossible de compter les rechargements : on affiche le message plutôt que risquer une boucle. */
+    if (get() !== '1') { showFail(); return; }
+    location.replace(busted(true));
+  }
+  window.__bootGuard = { recover: recover, booted: booted };
+  timer = setTimeout(recover, DELAY);
+  /* Erreur de chargement d’un script (404, réseau) : l’événement ne remonte pas, on l’écoute en capture. */
+  addEventListener('error', function (e) {
+    var t = e.target;
+    if (t && t.tagName === 'SCRIPT' && t.src && !done) setTimeout(recover, 50);
+  }, true);
+  /* js/app.js pose window.__appBooted = true à la fin de son démarrage. */
+  var poll = setInterval(function () { if (window.__appBooted) { clearInterval(poll); booted(); } else if (done) clearInterval(poll); }, 100);
+  /* Mise à jour du service worker (ex. ancien SW qui servait un fichier vide) : si l’appli n’a pas démarré, on tente la réparation tout de suite. */
+  if ('serviceWorker' in navigator) {
+    var had = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener('controllerchange', function () {
+      if (!had) { had = true; return; }
+      if (!window.__appBooted && !done) setTimeout(recover, 300);
+    });
+  }
+})();
+</script>
+<style>
+.boot-fail { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 12px; margin: 32px auto; max-width: 360px; padding: 24px 16px; border: 1px solid var(--line, #dccdb3); border-radius: 14px; background: var(--paper, #fffaf0); color: var(--ink, #1e1915); }
+.boot-fail svg { color: var(--warn, #8a4b12); }
+.boot-fail h1 { font-size: 1.35rem; }
+.boot-fail p { color: var(--muted, #5d5246); margin: 0; }
+.boot-fail .btn { min-height: 52px; min-width: 180px; font-size: 1.05rem; }
+:root[data-theme="dark"] .boot-fail .btn.primary { color: #14110e; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme]) .boot-fail .btn.primary { color: #14110e; } }
+</style>
 </head>
 <body>
 <a class="skip" href="#main">Aller au contenu</a>

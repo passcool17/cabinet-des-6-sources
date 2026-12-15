@@ -1,7 +1,7 @@
 # Cabinet des 6 sources
 
 **Lien :** https://passcool17.github.io/cabinet-des-6-sources/
-**Version :** 1.0.4 (cache SW `cabinet-des-6-sources-1.0.4`) · **État :** v1.0.4 (corrections QA liens : P2 pastille de retour, P3 planche visée ; en attente du retest QA) ; v1.0.3 (= v1.0.2 + vibration seulement après un premier toucher, plus d’avertissement console quand un lien profond ouvre une fiche ; liens entre applis, en attente du QA complet) ; v1.0.1 publiée après l'échec QA de la v1.0.0 (0 P1, 2 P2, 8 P3) ; en attente du retest de Testeur QA.
+**Version :** 1.0.6 (cache SW `cabinet-des-6-sources-1.0.6`) · **État :** v1.0.6 (garde de démarrage : rechargement automatique une fois si l’appli reste sur « Chargement… », puis message + « Réessayer ») ; En attente du test de Testeur QA. Avant : v1.0.4 (corrections QA liens : P2 pastille de retour, P3 planche visée ; en attente du retest QA) ; v1.0.3 (= v1.0.2 + vibration seulement après un premier toucher, plus d’avertissement console quand un lien profond ouvre une fiche ; liens entre applis, en attente du QA complet) ; v1.0.1 publiée après l'échec QA de la v1.0.0 (0 P1, 2 P2, 8 P3) ; en attente du retest de Testeur QA.
 
 Cabinet de curiosités neutre, pensé pour le Samsung Galaxy S20 FE (412×915) et lisible par un ado de 14 ans. Ton respectueux et factuel : chaque source est montrée telle qu'elle est, avec son lien direct ; les idées de la vidéo restent dans des blocs « Note sur la vidéo » avec horodatage. À chacun de juger.
 
@@ -15,6 +15,12 @@ Cabinet de curiosités neutre, pensé pour le Samsung Galaxy S20 FE (412×915) e
 - Kit 2b : icônes SVG locales (trait 1.75), 0 émoji, ressorts CSS + View Transitions, prefers-reduced-motion respecté, `navigator.vibrate?.(10)`, thème clair/sombre mémorisé, PWA hors ligne, 0 requête externe.
 
 
+
+## v1.0.6 : rechargement automatique si l’appli reste sur « Chargement… »
+- Garde de démarrage intégrée dans `index.html` (go de Pascal, 14 déc. 2026, 20 h 02, heure de Toronto). `js/app.js` pose `window.__appBooted = true` à la fin de son démarrage. Si l’appli n’a pas démarré après 8 s, ou si un script est en erreur (404, réseau), la page se recharge **une seule fois** avec `?v=<horodatage>` ; un drapeau sessionStorage (`cab6.bootReload`) empêche toute boucle. Si elle n’a toujours pas démarré, message « L’application n’a pas pu démarrer » + bouton « Réessayer » (52 px, focus posé dessus, role=alert, clair et sombre). Après un démarrage réussi : drapeau effacé et `?v=<horodatage>` retiré par history.replaceState, lien profond conservé. Si sessionStorage est bloqué, pas de rechargement automatique : message direct.
+- controllerchange : si un ancien service worker contrôlait la page et que l’appli n’a pas démarré (cas P3a, 1.0.4 empoisonné), la réparation est tentée tout de suite au lieu d’attendre 8 s. Même drapeau, donc pas de boucle avec la garde.
+- Service worker : fichiers de base cherchés avec cache: 'reload' à l’installation (déjà le cas) ; aucune réponse vide (0 octet) ou non ok n’est mise en cache ; une entrée vide ou en erreur dans le cache est ignorée et le fichier est redemandé au réseau (cache: 'reload'). Une installation ratée supprime son cache partiel (P3b).
+- Tests : `node /workspace/qa/cabinet-des-6-sources/guard106.mjs [URL]` et `node /workspace/qa/cabinet-des-6-sources/upgrade106.mjs`.
 
 ## v1.0.5 : cache vidé après les fichiers vides servis par Pages
 - VERSION 1.0.5 (sw.js et js/app.js) : le nouveau cache remplace celui de la 1.0.4, qui pouvait garder js/app.js et js/icons.js vides (0 octet) et bloquer l’appli sur « Chargement… ». Le service worker ne met plus en cache un .js/.css/.json vide, et l’installation échoue (l’ancien service worker reste) si un fichier de base est vide.
