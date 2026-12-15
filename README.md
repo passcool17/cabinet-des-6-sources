@@ -1,9 +1,14 @@
 # Cabinet des 6 sources
 
 **Lien :** https://passcool17.github.io/cabinet-des-6-sources/
-**Version :** 1.0.6 (cache SW `cabinet-des-6-sources-1.0.6`) · **État :** v1.0.6 (garde de démarrage : rechargement automatique une fois si l’appli reste sur « Chargement… », puis message + « Réessayer ») ; En attente du test de Testeur QA. Avant : v1.0.4 (corrections QA liens : P2 pastille de retour, P3 planche visée ; en attente du retest QA) ; v1.0.3 (= v1.0.2 + vibration seulement après un premier toucher, plus d’avertissement console quand un lien profond ouvre une fiche ; liens entre applis, en attente du QA complet) ; v1.0.1 publiée après l'échec QA de la v1.0.0 (0 P1, 2 P2, 8 P3) ; en attente du retest de Testeur QA.
+**Version :** 1.0.7 (cache SW `cabinet-des-6-sources-1.0.7`) · **État :** v1.0.6 (garde de démarrage : rechargement automatique une fois si l’appli reste sur « Chargement… », puis message + « Réessayer ») ; En attente du test de Testeur QA. Avant : v1.0.4 (corrections QA liens : P2 pastille de retour, P3 planche visée ; en attente du retest QA) ; v1.0.3 (= v1.0.2 + vibration seulement après un premier toucher, plus d’avertissement console quand un lien profond ouvre une fiche ; liens entre applis, en attente du QA complet) ; v1.0.1 publiée après l'échec QA de la v1.0.0 (0 P1, 2 P2, 8 P3) ; en attente du retest de Testeur QA.
 
 Cabinet de curiosités neutre, pensé pour le Samsung Galaxy S20 FE (412×915) et lisible par un ado de 14 ans. Ton respectueux et factuel : chaque source est montrée telle qu'elle est, avec son lien direct ; les idées de la vidéo restent dans des blocs « Note sur la vidéo » avec horodatage. À chacun de juger.
+
+## v1.0.7 : pastille « Retour au Cabinet des 6 sources »
+- `js/liens.js` recopié depuis l’Arbre des 32 Chemins 1.0.10 (ece9ed6) : `retourTxt()` contracte « à le » en « au » et « à les » en « aux ». `js/liens.js` est de nouveau identique dans les 3 applis. `tests/liens.mjs` : texte attendu adapté (les vérifications propres au Cabinet, v1.0.4, sont gardées).
+- Manifeste : pas de champ `id` ; l’identifiant par défaut est `start_url` (`./`), résolu en /cabinet-des-6-sources/. Pas le bug `"id": "./"` de l’Arbre.
+- Go de Pascal le 15 déc. 2026 à 8 h 41 (heure de Toronto) : « Go, corrige les deux ».
 
 ## Fonctions
 - **Cabinet** : 6 fiches, filtres (Cartes, Livres et gravures, Texte religieux, Vidéo), recherche instantanée sans accents (titres, extraits, dates, lieux), pastilles « Vue » et « Signet ».
